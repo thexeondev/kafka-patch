@@ -1,11 +1,11 @@
-# Thaumiel
+# Harp
 
-This is a client patch for the game **Zenless Zone Zero**. It's designed to work with the [Remielle Server Emulator](https://git.xeondev.com/CovenantOfDayat/remielle).
+This is a client patch for the game **Zenless Zone Zero**. It's designed to work with the [Cecilia Server Emulator](https://git.xeondev.com/cecilia/cecilia).
 
 ## Installation
-You can download a pre-built, ready-to-use binaries from the [releases page](https://git.xeondev.com/CovenantOfDayat/thaumiel/releases).
+You can download a pre-built, ready-to-use binaries from the [releases page](https://git.xeondev.com/cecilia/harp/releases).
 
-You have to place both `remielle-bootstrap.exe` and `thaumiel.dll` files in the game directory, near `ZenlessZoneZero.exe` or `ZenlessZoneZeroBeta.exe`, depending on the build. Compatible client version at the time of writing is `CNBetaWin3.5.0`.
+You have to place both `cecilia-bootstrap.exe` and `harp.dll` files in the game directory, near `ZenlessZoneZero.exe` or `ZenlessZoneZeroBeta.exe`, depending on the build. Compatible client version at the time of writing is `CNBetaWin3.5.0`.
 
 ## Building from Source
 Ensure you have Zig compiler of version `0.17.1`. You can download it from the official website: [Linux](https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz)/[Windows](https://ziglang.org/download/0.17.1/zig-x86_64-windows-0.17.1.zip), or by using a [version manager](https://git.xeondev.com/nyan/zvm/releases).
@@ -26,7 +26,7 @@ If the compilation succeeds, the binaries should appear in the `zig-out/bin` dir
 ## Contributing
 [Donate](https://boosty.to/xeondev/donate).
 
-[Join project-specific discord server](https://remielle.xeondev.com).
+[Join project-specific discord server](https://cecilia.xeondev.com).
 
 [Join ReversedRooms discord server](https://discord.xeondev.com).
 

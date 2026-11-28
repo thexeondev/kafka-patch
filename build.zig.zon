@@ -1,7 +1,7 @@
 .{
-    .name = .thaumiel,
+    .name = .harp,
     .version = "0.0.1",
     .minimum_zig_version = "0.17.1",
     .paths = .{""},
-    .fingerprint = 0xd53f9c21a5be1337,
+    .fingerprint = 0xdbcfcbafa7fb1337,
 }
