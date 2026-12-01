@@ -6,7 +6,7 @@ const Allocator = std.mem.Allocator;
 const common = @import("common.zig");
 const fatal = common.fatal;
 
-const exe_name = "ZenlessZoneZeroBeta.exe";
+const exe_name = "ZenlessZoneZero.exe";
 const dll_name: [:0]const u8 = "harp.dll";
 
 pub fn main(init: process.Init.Minimal) void {
