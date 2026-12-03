@@ -18,4 +18,6 @@
     .@"CharacterModelComponent::get_FaceDir" = 0x136B1FA0,
     .@"CharacterModelComponent::get_Position" = 0x136AF320,
     .@"CharacterModelComponent::set_Position" = 0x136AE520,
+    .@"AMLegIK::SetFootControlParam" = 0x179D0990,
+    .@"AMLegIK.deltaTime" = 0x12C,
 }

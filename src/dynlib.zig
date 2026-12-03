@@ -1,5 +1,6 @@
 const std = @import("std");
 const mem = std.mem;
+const assert = std.debug.assert;
 
 const common = @import("common.zig");
 const fatal = common.fatal;
@@ -101,6 +102,13 @@ fn initGameplayPatches(syscall: *nt.Syscall) !void {
         characterModelComponentPerformCustomMovement,
         0x13,
     );
+
+    GameAssembly.AmLegIk.set_foot_control_param = try .replace(
+        syscall,
+        game_assembly.add(.@"AMLegIK::SetFootControlParam"),
+        amLegIkSetFootControlParamCustom,
+        0x14,
+    );
 }
 
 const jinni_prefab_path_hash: u64 = 15782152840903439929;
@@ -124,9 +132,138 @@ fn characterModelComponentPerformCustomMovement(
         pos.x += delta_x;
         pos.z += delta_y;
         comp.setPosition(&pos);
+        custom_movement.step();
     } else {
         return comp.getUnknownMovementVector(vector);
     }
+}
+
+const Movement = struct {
+    remaining_time: f32,
+    step_progress: f32,
+    transition: f32,
+
+    const step_height: f32 = 0.11;
+    const step_inward: f32 = 0.085;
+    const step_width: f32 = 0.28;
+
+    const step_speed: f32 = 0.6;
+    const step_fade_in: f32 = 2.8;
+    const step_fade_out: f32 = 1.5;
+
+    const grounded_time: f32 = 0.65;
+    const ungrounded_time: f32 = 1.0 - grounded_time;
+
+    const transition_edge: f32 = 0.001;
+
+    const Foot = enum(i32) {
+        left = 0,
+        right = 1,
+    };
+
+    /// Start (or keep) the "animation".
+    fn step(m: *Movement) void {
+        m.remaining_time = 0.16;
+    }
+
+    /// Returns whether the "animation" is in progress and therefore affects the feet placement.
+    fn isPlaying(m: *Movement) bool {
+        return m.remaining_time != 0 or m.step_progress != 0 or m.transition != 0;
+    }
+
+    /// Returns whether the character is currently changing its position.
+    fn isMoving(m: *Movement) bool {
+        return m.remaining_time != 0;
+    }
+
+    fn getSmoothFactor(m: *Movement) f32 {
+        return m.transition * m.transition * (3 - (2 * m.transition));
+    }
+
+    fn update(m: *Movement, dt: f32) void {
+        defer m.remaining_time = @max(0, m.remaining_time - dt);
+
+        if (m.isMoving()) {
+            m.transition = @min(1, m.transition + step_fade_in * dt);
+        } else {
+            m.transition = @max(0, m.transition - step_fade_out * dt);
+            if (m.transition == 0) m.step_progress = 0;
+        }
+
+        if (m.transition > transition_edge) {
+            const step_dist = (2 * step_width) / grounded_time;
+            const speed_factor: f32 = if (m.isMoving()) 1 else m.getSmoothFactor();
+
+            m.step_progress =
+                @mod(m.step_progress + ((step_speed * dt) / step_dist) * speed_factor, 1);
+        }
+    }
+
+    fn apply(m: *Movement, foot: Foot, pos: *GameAssembly.Vector3) void {
+        if (m.transition <= transition_edge) return;
+
+        const footstep_progress = switch (foot) {
+            .left => m.step_progress,
+            .right => @mod(m.step_progress + 0.5, 1),
+        };
+
+        const smooth_factor = m.getSmoothFactor();
+        const grounded = footstep_progress < grounded_time;
+
+        const dir_x: f32 = switch (foot) {
+            .left => -1,
+            .right => 1,
+        };
+
+        if (grounded) {
+            const progress = footstep_progress / grounded_time;
+            const delta_z = step_width * (1 - (2 * progress));
+            pos.z += delta_z * smooth_factor;
+
+            pos.x += -dir_x * step_inward * smooth_factor;
+        } else {
+            const t = (footstep_progress - grounded_time) / ungrounded_time;
+            const t2 = t * t;
+            const t3 = t * t * t;
+
+            const m0 = -2 * (ungrounded_time / grounded_time);
+            const h00 = 2 * t3 - 3 * t2 + 1;
+            const h10 = t3 - 2 * t2 + t;
+            const h01 = -2 * t3 + 3 * t2;
+            const h11 = t3 - t2;
+
+            const delta_z = step_width * (h00 * -1 + h10 * m0 + h01 * 1 + h11 * m0);
+            pos.z += delta_z * smooth_factor;
+
+            const step_outward = @sin(t * std.math.pi) * 0.055;
+            const delta_x = (-dir_x * step_inward) + (dir_x * step_outward);
+            pos.x += delta_x * smooth_factor;
+
+            pos.y += @sin(t * std.math.pi) * step_height * smooth_factor;
+        }
+    }
+};
+
+var custom_movement: Movement = .{
+    .remaining_time = 0,
+    .step_progress = 0,
+    .transition = 0,
+};
+
+fn amLegIkSetFootControlParamCustom(
+    ik: *GameAssembly.AmLegIk,
+    foot_index: i32,
+    target_pos: *GameAssembly.Vector3,
+    target_rot: *GameAssembly.Quaternion,
+) callconv(.c) void {
+    if (std.enums.fromInt(Movement.Foot, foot_index)) |foot| {
+        if (custom_movement.isPlaying()) {
+            if (foot == .left) custom_movement.update(ik.getDeltaTime());
+            custom_movement.apply(foot, target_pos);
+        }
+    }
+
+    ik.setFootControlParam(foot_index, target_pos, target_rot);
 }
 
 const server_public_key: [:0]const u8 = @embedFile("server_public_key.xml");

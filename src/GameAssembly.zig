@@ -46,6 +46,8 @@ const Offsets = struct {
     @"CharacterModelComponent::get_FaceDir": usize,
     @"CharacterModelComponent::get_Position": usize,
     @"CharacterModelComponent::set_Position": usize,
+    @"AMLegIK::SetFootControlParam": usize,
+    @"AMLegIK.deltaTime": usize,
 };
 
 const offsets: Offsets = @import("offsets.zon");
@@ -107,6 +109,13 @@ pub const Vector3 = extern struct {
     z: f32,
 };
 
+pub const Quaternion = extern struct {
+    x: f32,
+    y: f32,
+    z: f32,
+    w: f32,
+};
+
 pub const AssetPath = opaque {
     pub fn setHash(path: *AssetPath, hash: u64) void {
         const ptr: *u64 = @ptrFromInt(@intFromPtr(path) + 8);
@@ -159,6 +168,28 @@ pub const CharacterModelComponent = opaque {
             @ptrFromInt(instance.add(.@"CharacterModelComponent::get_FaceDir"));
 
         return actualFn(comp);
+    }
+};
+
+pub const AmLegIk = opaque {
+    pub var set_foot_control_param: ?Interception.Preserved = null;
+
+    pub fn setFootControlParam(
+        ik: *AmLegIk,
+        foot_index: i32,
+        target_pos: *Vector3,
+        target_rot: *Quaternion,
+    ) void {
+        const entry_address = fnEntry(&set_foot_control_param, .@"AMLegIK::SetFootControlParam");
+        const actualFn: *const fn (*AmLegIk, i32, *Vector3, *Quaternion) callconv(.c) void =
+            @ptrFromInt(entry_address);
+
+        actualFn(ik, foot_index, target_pos, target_rot);
+    }
+
+    pub fn getDeltaTime(ik: *AmLegIk) f32 {
+        const dt: *f32 = @ptrFromInt(@intFromPtr(ik) + offsets.@"AMLegIK.deltaTime");
+        return dt.*;
     }
 };
 
