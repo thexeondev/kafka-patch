@@ -61,7 +61,7 @@ const sdk_public_key = @embedFile("sdk_public_key.xml");
 fn initPatches(syscall: *nt.Syscall) !void {
     try nt.unhookNtdll(syscall);
     try initNetworkPatches(syscall);
-    try initGameplayPatches();
+    try initGameplayPatches(syscall);
     ensureRsaKey();
 }
 
@@ -91,9 +91,42 @@ fn initNetworkPatches(syscall: *nt.Syscall) !void {
     @as(**const String, @ptrFromInt(game_assembly.add(.crypto_str))).* = .allocZ(@ptrCast(&d));
 }
 
-fn initGameplayPatches() !void {
+fn initGameplayPatches(syscall: *nt.Syscall) !void {
     for (game_assembly.addMany(.dither_alpha_strings)) |dither_alpha_string|
         @as(**String, @ptrFromInt(dither_alpha_string)).* = .allocZ("InvalidProperty");
+
+    GameAssembly.CharacterModelComponent.get_unknown_movement_vector = try .replace(
+        syscall,
+        game_assembly.add(.@"CharacterModelComponent::GetUnknownMovementVector"),
+        characterModelComponentPerformCustomMovement,
+        0x13,
+    );
+}
+
+const jinni_prefab_path_hash: u64 = 15782152840903439929;
+
+fn characterModelComponentPerformCustomMovement(
+    vector: *GameAssembly.Vector3,
+    comp: *GameAssembly.CharacterModelComponent,
+) callconv(.c) void {
+    if (@returnAddress() == game_assembly.add(.GetUnknownMovementVector_return_address)) {
+        if (comp.getModelPrefabFullPath().getHash() != jinni_prefab_path_hash)
+            return comp.getUnknownMovementVector(vector);
+
+        var pos = comp.getPosition();
+        const face_dir_degs = comp.getFaceDir();
+        const face_dir_rads = std.math.degreesToRadians(face_dir_degs - 90);
+
+        const dir_factor = 0.015;
+        const delta_x = @cos(face_dir_rads) * dir_factor;
+        const delta_y = -(@sin(face_dir_rads) * dir_factor);
+
+        pos.x += delta_x;
+        pos.z += delta_y;
+        comp.setPosition(&pos);
+    } else {
+        return comp.getUnknownMovementVector(vector);
+    }
 }
 
 const server_public_key: [:0]const u8 = @embedFile("server_public_key.xml");

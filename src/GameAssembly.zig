@@ -39,6 +39,13 @@ const Offsets = struct {
     @"System.Security.Cryptography.RSA::FromXmlString": usize,
     @"Foundation.RSAUtil::PublicRsaKey": usize,
     dither_alpha_strings: []const usize,
+
+    @"CharacterModelComponent::GetUnknownMovementVector": usize,
+    GetUnknownMovementVector_return_address: usize,
+    @"CharacterModelComponent.ModelPrefabFullPath": usize,
+    @"CharacterModelComponent::get_FaceDir": usize,
+    @"CharacterModelComponent::get_Position": usize,
+    @"CharacterModelComponent::set_Position": usize,
 };
 
 const offsets: Offsets = @import("offsets.zon");
@@ -93,3 +100,71 @@ pub const RsaUtil = opaque {
             offsets.@"Foundation.RSAUtil::PublicRsaKey")).* = rsa;
     }
 };
+
+pub const Vector3 = extern struct {
+    x: f32,
+    y: f32,
+    z: f32,
+};
+
+pub const AssetPath = opaque {
+    pub fn setHash(path: *AssetPath, hash: u64) void {
+        const ptr: *u64 = @ptrFromInt(@intFromPtr(path) + 8);
+        ptr.* = hash;
+    }
+
+    pub fn getHash(path: *AssetPath) u64 {
+        const ptr: *u64 = @ptrFromInt(@intFromPtr(path) + 8);
+        return ptr.*;
+    }
+};
+
+pub const CharacterModelComponent = opaque {
+    pub var get_unknown_movement_vector: ?Interception.Preserved = null;
+
+    pub fn getUnknownMovementVector(comp: *CharacterModelComponent, retstr: *Vector3) void {
+        const actualFn: *const fn (*Vector3, *CharacterModelComponent) callconv(.c) void =
+            @ptrFromInt(fnEntry(
+                &get_unknown_movement_vector,
+                .@"CharacterModelComponent::GetUnknownMovementVector",
+            ));
+
+        actualFn(retstr, comp);
+    }
+
+    pub fn getModelPrefabFullPath(comp: *CharacterModelComponent) *AssetPath {
+        return @ptrFromInt(@intFromPtr(comp) +
+            offsets.@"CharacterModelComponent.ModelPrefabFullPath");
+    }
+
+    pub fn getPosition(comp: *CharacterModelComponent) Vector3 {
+        const actualFn: *const fn (*Vector3, *CharacterModelComponent) callconv(.c) void =
+            @ptrFromInt(instance.add(.@"CharacterModelComponent::get_Position"));
+
+        var result: Vector3 = undefined;
+        actualFn(&result, comp);
+
+        return result;
+    }
+
+    pub fn setPosition(comp: *CharacterModelComponent, value: *Vector3) void {
+        const actualFn: *const fn (*CharacterModelComponent, *Vector3) callconv(.c) void =
+            @ptrFromInt(instance.add(.@"CharacterModelComponent::set_Position"));
+
+        actualFn(comp, value);
+    }
+
+    pub fn getFaceDir(comp: *CharacterModelComponent) f32 {
+        const actualFn: *const fn (*CharacterModelComponent) callconv(.c) f32 =
+            @ptrFromInt(instance.add(.@"CharacterModelComponent::get_FaceDir"));
+
+        return actualFn(comp);
+    }
+};
+
+fn fnEntry(
+    interception_maybe: *const ?Interception.Preserved,
+    comptime offset: Offsets.Tag,
+) usize {
+    return if (interception_maybe.*) |*interception| interception.original_fn_entry else instance.add(offset);
+}

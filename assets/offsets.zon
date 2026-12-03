@@ -11,4 +11,11 @@
     .static_table = 0x5484A58,
     .@"Foundation.RSAUtil::PublicRsaKey" = 0x34980,
     .dither_alpha_strings = .{ 0x5926BA8, 0x5926BB0 },
+
+    .@"CharacterModelComponent::GetUnknownMovementVector" = 0x136B0D20,
+    .GetUnknownMovementVector_return_address = 0x18A051AF,
+    .@"CharacterModelComponent.ModelPrefabFullPath" = 192,
+    .@"CharacterModelComponent::get_FaceDir" = 0x136B1FA0,
+    .@"CharacterModelComponent::get_Position" = 0x136AF320,
+    .@"CharacterModelComponent::set_Position" = 0x136AE520,
 }
